@@ -83,8 +83,8 @@ On the NEC `78K0` (`0x2900`–`0xEC5F` application region), standard 11-bit CAN 
 | CAN ID | DLC | RAM Buffer | Source | Role & Signals Consumed | Example Payload (Hex) |
 | :--- | :---: | :---: | :--- | :--- | :--- |
 | **`0x060`** | 2–3 | `0xFCF1` | CIM | **Master Ignition & Sleep State** (`00 00` = Sleep; `b0`/`b1` wake power gate) | `00 60 8A` |
-| `0x090` | 1 | `0xFCF0` | SLM / ISM | Ignition switch status | `80` |
-| `0x101` | 0* | `0x0000` | Tester | Functional GMLAN diagnostic broadcast (`0x28`, `0x3E`, `0x20`) | `01 3E 00 00 00 00 00 00` |
+| `0x090` | 1 | `0xFCF0` | ISM | Ignition Switch Module status *(distinct from `726 SLM`)* | `80` |
+| `0x101` | 0* | `0x0000` | Tester | Functional GMLAN diagnostic broadcast (`FE 01 28`, `FE 01 3E`, `FE 01 20`) | `FE 01 3E 00 00 00 00 00` |
 | **`0x108`** | 6 | `0xFCEA` | CIM | Bridged RPM & vehicle speed (speed-sensitive intermittent wipers & DRLs) | `01 03 52 00 00 00` |
 | **`0x143`** | 1 | `0xFCE9` | REC / CIM | **Packed Underhood / Rear Power Coordination** (bits `7, 6, 4:2`) | `04` |
 | **`0x160`** | 4 | `0xFCE5` | CIM | **A/C Compressor Clutch & Cooling Fan Relay Commands** | `00 00 00 00` |
@@ -137,7 +137,7 @@ Every smart high-side FET / PWM lamp channel passes through four stages (`0x060`
 
 ### 5.2 Sleep Compliance (`0x62F`) & GMLAN Diagnostics (`0x24F` → `0x64F` / `0x54F`)
 - Broadcast `0x62F` (`3000 ms`), `0x582` (`0x20`), and `0x370` (`500 ms`) while `0x060` is awake; stop immediately when `0x060 == 00 00`.
-- Answer `0x24F` `0xA9` on `0x54F` with **`81 00 00 00 7E`** (0 DTCs) and keep `0x370` fault bits zeroed when emulating UEC to suppress SID bulb warnings.
+- Answer `0x24F` `0xA9` (`03 A9 81 10`) on `0x54F` with **`81 00 00 00 7E`** (0 DTCs) and keep `0x370` fault bits zeroed when emulating UEC to suppress SID bulb warnings.
 
 ---
 
@@ -177,9 +177,9 @@ static inline void openuec_on_rx(openuec_t *u, uint16_t id,
             u->bus_awake = awake;
             ibus_sleep(!awake);
         }
-    } else if (id == 0x101u && dlc >= 2u) {
-        if (d[1] == 0x28u) u->comm_muted = true;
-        if (d[1] == 0x20u) u->comm_muted = false;
+    } else if (id == 0x101u && dlc >= 3u && d[0] == 0xFEu && (d[1] & 0xF0u) == 0x00u) {
+        if (d[2] == 0x28u) u->comm_muted = true;
+        if (d[2] == 0x20u) u->comm_muted = false;
     } else if (id == 0x143u && dlc >= 1u) {
         u->power_mode_143 = (d[0] >> 2) & 0x07u;
         ibus_tx(0x144u, d, 1u);
