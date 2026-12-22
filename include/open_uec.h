@@ -2,6 +2,7 @@
  * open_uec.h — Clean-room Saab 9-3 (9440) C99 protocol reference header (openUEC)
  * Mapped out at 3 AM so these cars stay on the road. Every donation helps! 😂
  * Tip jar: https://www.paypal.com/donate/?business=KK8LANY5RT7ZC&no_recurring=0&item_name=to+support+more+3AM+projects&currency_code=USD
+ * SPDX-License-Identifier: MIT
  */
 
 #ifndef OPEN_UEC_H
